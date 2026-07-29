@@ -66,7 +66,7 @@
             <h2>回答「平常的你」，不是理想中的你</h2>
             <ul class="check-list">
               <li>選最近六個月多數情境的反應</li>
-              <li>選好答案會直接進入下一題，仍可返回修改</li>
+              <li>前 63 題選完會直接下一題；最後一題需確認交付</li>
               <li>沒有好壞答案，也不必刻意平均</li>
               <li>結果僅供自我探索，不用於診斷或甄選</li>
             </ul>
@@ -136,7 +136,7 @@
             <h1 id="question-title" tabindex="-1"></h1>
 
             <fieldset class="answer-fieldset">
-              <legend>這句話符合你的程度（選完會直接進入下一題）</legend>
+              <legend id="answer-legend">這句話符合你的程度（選完會直接進入下一題）</legend>
               <div class="answer-scale" id="answer-scale">
                 <label>
                   <input type="radio" name="answer" value="1" />
@@ -166,9 +166,25 @@
               </div>
             </fieldset>
 
+            <section
+              class="final-confirmation"
+              id="final-confirmation"
+              aria-labelledby="final-confirmation-title"
+              hidden
+            >
+              <p class="final-confirmation-kicker">64／64 已完成</p>
+              <h2 id="final-confirmation-title">這是送出結果前的最後修改機會</h2>
+              <p>
+                你可以重新選擇本題，或按「上一題」回去檢查。這裡的交付只代表完成本次測驗並在此裝置計分，不會自動上傳匿名研究資料。
+              </p>
+              <button class="primary-button" id="finish-button" type="button">
+                確認交付答案，查看結果 <span aria-hidden="true">→</span>
+              </button>
+            </section>
+
             <div class="question-actions">
               <button class="secondary-button" id="previous-button" type="button">← 上一題</button>
-              <p class="keyboard-hint">點選答案或按鍵盤 1–5，會直接進入下一題</p>
+              <p class="keyboard-hint" id="keyboard-hint">點選答案或按鍵盤 1–5，會直接進入下一題</p>
             </div>
           </article>
         </div>

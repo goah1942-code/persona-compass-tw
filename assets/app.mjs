@@ -31,8 +31,12 @@ const elements = {
   progressTrack: $(".progress-track"),
   progressFill: $("#progress-fill"),
   questionTitle: $("#question-title"),
+  answerLegend: $("#answer-legend"),
   answerInputs: $$("input[name='answer']"),
   previousButton: $("#previous-button"),
+  keyboardHint: $("#keyboard-hint"),
+  finalConfirmation: $("#final-confirmation"),
+  finishButton: $("#finish-button"),
   saveExitButton: $("#save-exit-button"),
   resultCode: $("#result-code"),
   resultName: $("#result-name"),
@@ -207,16 +211,24 @@ function currentQuestion() {
 function renderQuestion({ focus = false } = {}) {
   const item = currentQuestion();
   const position = state.index + 1;
+  const isFinalQuestion = state.index === questions.length - 1;
   elements.progressLabel.textContent = `第 ${position} 題，共 ${questions.length} 題`;
   elements.progressTrack.setAttribute("aria-valuenow", String(position));
   elements.progressFill.style.width = `${(position / questions.length) * 100}%`;
   elements.questionTitle.textContent = item.text;
   elements.previousButton.disabled = state.index === 0;
+  elements.answerLegend.textContent = isFinalQuestion
+    ? "這句話符合你的程度（選完會進入最後確認）"
+    : "這句話符合你的程度（選完會直接進入下一題）";
+  elements.keyboardHint.textContent = isFinalQuestion
+    ? "最後一題：可修改答案，確認交付後才會顯示結果"
+    : "點選答案或按鍵盤 1–5，會直接進入下一題";
 
   const selected = state.answers[item.id];
   elements.answerInputs.forEach((input) => {
     input.checked = Number(input.value) === selected;
   });
+  elements.finalConfirmation.hidden = !(isFinalQuestion && selected);
   if (focus) elements.questionTitle.focus({ preventScroll: true });
 }
 
@@ -245,6 +257,10 @@ function selectAnswer(value) {
   state.answers[item.id] = Number(value);
   saveState();
   cancelAutoAdvance();
+  if (state.index === questions.length - 1) {
+    elements.finalConfirmation.hidden = false;
+    return;
+  }
   autoAdvanceTimer = setTimeout(() => {
     if (currentQuestion()?.id === item.id && state.answers[item.id]) goNext();
   }, AUTO_ADVANCE_DELAY_MS);
@@ -259,6 +275,12 @@ function goNext() {
     renderQuestion({ focus: true });
     return;
   }
+  elements.finalConfirmation.hidden = false;
+}
+
+function confirmAssessment() {
+  cancelAutoAdvance();
+  if (state.index !== questions.length - 1 || !state.answers[currentQuestion().id]) return;
   showResults();
 }
 
@@ -548,6 +570,7 @@ elements.consent.addEventListener("change", () => {
 elements.startButton.addEventListener("click", startAssessment);
 elements.answerInputs.forEach((input) => input.addEventListener("change", () => selectAnswer(input.value)));
 elements.previousButton.addEventListener("click", goPrevious);
+elements.finishButton.addEventListener("click", confirmAssessment);
 elements.saveExitButton.addEventListener("click", () => {
   cancelAutoAdvance();
   saveState();
