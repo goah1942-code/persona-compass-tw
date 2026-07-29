@@ -66,6 +66,7 @@
             <h2>回答「平常的你」，不是理想中的你</h2>
             <ul class="check-list">
               <li>選最近六個月多數情境的反應</li>
+              <li>選好答案會直接進入下一題，仍可返回修改</li>
               <li>沒有好壞答案，也不必刻意平均</li>
               <li>結果僅供自我探索，不用於診斷或甄選</li>
             </ul>
@@ -135,7 +136,7 @@
             <h1 id="question-title" tabindex="-1"></h1>
 
             <fieldset class="answer-fieldset">
-              <legend>這句話符合你的程度</legend>
+              <legend>這句話符合你的程度（選完會直接進入下一題）</legend>
               <div class="answer-scale" id="answer-scale">
                 <label>
                   <input type="radio" name="answer" value="1" />
@@ -167,10 +168,7 @@
 
             <div class="question-actions">
               <button class="secondary-button" id="previous-button" type="button">← 上一題</button>
-              <p class="keyboard-hint">鍵盤可按 1–5 選擇，Enter 下一題</p>
-              <button class="primary-button compact" id="next-button" type="button" disabled>
-                下一題 <span aria-hidden="true">→</span>
-              </button>
+              <p class="keyboard-hint">點選答案或按鍵盤 1–5，會直接進入下一題</p>
             </div>
           </article>
         </div>

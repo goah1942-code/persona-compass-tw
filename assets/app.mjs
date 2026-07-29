@@ -14,6 +14,7 @@ import {
 
 const STORAGE_KEY = "persona-compass-session-v1";
 const FEEDBACK_STORAGE_KEY = "persona-compass-anonymous-feedback-v1";
+const AUTO_ADVANCE_DELAY_MS = 140;
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -32,7 +33,6 @@ const elements = {
   questionTitle: $("#question-title"),
   answerInputs: $$("input[name='answer']"),
   previousButton: $("#previous-button"),
-  nextButton: $("#next-button"),
   saveExitButton: $("#save-exit-button"),
   resultCode: $("#result-code"),
   resultName: $("#result-name"),
@@ -77,6 +77,7 @@ let state = {
   startedAt: null,
   durationSeconds: null,
 };
+let autoAdvanceTimer;
 
 function randomSeed() {
   if (globalThis.crypto?.getRandomValues) {
@@ -211,14 +212,11 @@ function renderQuestion({ focus = false } = {}) {
   elements.progressFill.style.width = `${(position / questions.length) * 100}%`;
   elements.questionTitle.textContent = item.text;
   elements.previousButton.disabled = state.index === 0;
-  elements.nextButton.innerHTML =
-    state.index === questions.length - 1 ? '查看結果 <span aria-hidden="true">→</span>' : '下一題 <span aria-hidden="true">→</span>';
 
   const selected = state.answers[item.id];
   elements.answerInputs.forEach((input) => {
     input.checked = Number(input.value) === selected;
   });
-  elements.nextButton.disabled = !selected;
   if (focus) elements.questionTitle.focus({ preventScroll: true });
 }
 
@@ -237,14 +235,23 @@ function startAssessment() {
   saveState();
 }
 
+function cancelAutoAdvance() {
+  clearTimeout(autoAdvanceTimer);
+  autoAdvanceTimer = undefined;
+}
+
 function selectAnswer(value) {
   const item = currentQuestion();
   state.answers[item.id] = Number(value);
-  elements.nextButton.disabled = false;
   saveState();
+  cancelAutoAdvance();
+  autoAdvanceTimer = setTimeout(() => {
+    if (currentQuestion()?.id === item.id && state.answers[item.id]) goNext();
+  }, AUTO_ADVANCE_DELAY_MS);
 }
 
 function goNext() {
+  cancelAutoAdvance();
   if (!state.answers[currentQuestion().id]) return;
   if (state.index < questions.length - 1) {
     state.index += 1;
@@ -256,6 +263,7 @@ function goNext() {
 }
 
 function goPrevious() {
+  cancelAutoAdvance();
   if (state.index === 0) return;
   state.index -= 1;
   saveState();
@@ -539,9 +547,9 @@ elements.consent.addEventListener("change", () => {
 });
 elements.startButton.addEventListener("click", startAssessment);
 elements.answerInputs.forEach((input) => input.addEventListener("change", () => selectAnswer(input.value)));
-elements.nextButton.addEventListener("click", goNext);
 elements.previousButton.addEventListener("click", goPrevious);
 elements.saveExitButton.addEventListener("click", () => {
+  cancelAutoAdvance();
   saveState();
   showOnly(elements.startScreen);
   elements.startButton.firstChild.textContent = `繼續上次進度（${Object.keys(state.answers).length}/64） `;
@@ -581,11 +589,7 @@ document.addEventListener("keydown", (event) => {
     const input = elements.answerInputs.find((item) => item.value === event.key);
     input.checked = true;
     selectAnswer(event.key);
-    return;
-  }
-  if (event.key === "Enter" && !elements.nextButton.disabled) {
     event.preventDefault();
-    goNext();
   }
 });
 
