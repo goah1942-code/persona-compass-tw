@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="心向羅盤是一份完全原創、資料只留在裝置上的四向度人格偏好測驗。64 題，協助理解能量、資訊、決策與生活節奏。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="心向羅盤" />
+    <meta property="og:title" content="心向羅盤｜四向度人格偏好測驗" />
+    <meta
+      property="og:description"
+      content="免費公開測試版：64 道原創情境題，不需登入，作答不會上傳。"
+    />
+    <meta property="og:url" content="https://goah1942-code.github.io/persona-compass-tw/" />
+    <meta property="og:image" content="https://goah1942-code.github.io/persona-compass-tw/og.png" />
+    <meta property="og:image:alt" content="心向羅盤原創四向度人格偏好測驗" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="心向羅盤｜四向度人格偏好測驗" />
+    <meta
+      name="twitter:description"
+      content="免費公開測試版：64 道原創情境題，不需登入，作答不會上傳。"
+    />
+    <meta name="twitter:image" content="https://goah1942-code.github.io/persona-compass-tw/og.png" />
+    <meta name="theme-color" content="#102c32" />
+    <title>心向羅盤｜四向度人格偏好測驗</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到主要內容</a>
+
+    <header class="site-header" aria-label="網站頁首">
+      <a class="brand" href="./" aria-label="心向羅盤首頁">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>
+          <strong>心向羅盤</strong>
+          <small>Persona Compass</small>
+        </span>
+      </a>
+      <button class="text-button" id="method-link" type="button">方法與限制</button>
+    </header>
+
+    <main id="main-content">
+      <section class="start-screen" id="start-screen" aria-labelledby="hero-title">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span></span> 免費公開測試版 Beta・原創 64 題・約 8–12 分鐘</p>
+            <h1 id="hero-title">不是把你裝進盒子，<br /><em>而是看見你的慣用方向。</em></h1>
+            <p class="hero-lead">
+              從能量、資訊、決策與生活節奏四個面向，整理你目前較自然的偏好。結果會保留邊界與替代解釋，不把四個字母當成永久身分。
+            </p>
+
+            <div class="trust-row" aria-label="測驗特色">
+              <div><strong>64</strong><span>原創情境題</span></div>
+              <div><strong>4</strong><span>平衡測量向度</span></div>
+              <div><strong>0</strong><span>資料上傳</span></div>
+            </div>
+          </div>
+
+          <aside class="start-card" aria-label="開始測驗">
+            <div class="card-number" aria-hidden="true">01</div>
+            <p class="card-kicker">開始之前</p>
+            <h2>回答「平常的你」，不是理想中的你</h2>
+            <ul class="check-list">
+              <li>選最近六個月多數情境的反應</li>
+              <li>沒有好壞答案，也不必刻意平均</li>
+              <li>結果僅供自我探索，不用於診斷或甄選</li>
+            </ul>
+
+            <label class="consent-row">
+              <input id="consent" type="checkbox" />
+              <span>我了解這不是官方 MBTI® 評量，並同意在此裝置上暫存作答進度。</span>
+            </label>
+            <button class="primary-button" id="start-button" type="button" disabled>
+              開始探索 <span aria-hidden="true">→</span>
+            </button>
+            <p class="local-note"><span aria-hidden="true">●</span> 不需登入；回答不會傳送到伺服器</p>
+          </aside>
+        </div>
+
+        <section class="dimension-preview" aria-labelledby="dimension-title">
+          <div class="section-heading">
+            <p class="eyebrow"><span></span> 四個觀察角度</p>
+            <h2 id="dimension-title">同一個人，可以在不同情境使用兩端能力</h2>
+          </div>
+          <div class="dimension-grid">
+            <article>
+              <span class="dimension-index">E — I</span>
+              <h3>能量與表達</h3>
+              <p>向外互動，或向內沉澱；觀察你恢復能量與整理想法的慣用方式。</p>
+            </article>
+            <article>
+              <span class="dimension-index">S — N</span>
+              <h3>資訊與注意</h3>
+              <p>具體實況，或整體可能；觀察你接收資訊時通常先抓住什麼。</p>
+            </article>
+            <article>
+              <span class="dimension-index">T — F</span>
+              <h3>決策與校準</h3>
+              <p>原則分析，或價值關係；兩端都能理性也能關懷，差別在優先順序。</p>
+            </article>
+            <article>
+              <span class="dimension-index">J — P</span>
+              <h3>安排與應變</h3>
+              <p>收斂安排，或彈性探索；觀察你面對外在任務時的自然節奏。</p>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section class="test-screen" id="test-screen" hidden aria-labelledby="question-title">
+        <div class="test-shell">
+          <header class="test-progress-header">
+            <div>
+              <p id="progress-label">第 1 題，共 64 題</p>
+              <div
+                class="progress-track"
+                role="progressbar"
+                aria-valuemin="1"
+                aria-valuemax="64"
+                aria-valuenow="1"
+                aria-labelledby="progress-label"
+              >
+                <span id="progress-fill"></span>
+              </div>
+            </div>
+            <button class="quiet-button" id="save-exit-button" type="button">暫停並回首頁</button>
+          </header>
+
+          <article class="question-card">
+            <p class="question-context" id="question-context">請依最近六個月的多數情況回答</p>
+            <h1 id="question-title" tabindex="-1"></h1>
+
+            <fieldset class="answer-fieldset">
+              <legend>這句話符合你的程度</legend>
+              <div class="answer-scale" id="answer-scale">
+                <label>
+                  <input type="radio" name="answer" value="1" />
+                  <span class="choice-number">1</span>
+                  <span class="choice-label">非常不符合</span>
+                </label>
+                <label>
+                  <input type="radio" name="answer" value="2" />
+                  <span class="choice-number">2</span>
+                  <span class="choice-label">比較不符合</span>
+                </label>
+                <label>
+                  <input type="radio" name="answer" value="3" />
+                  <span class="choice-number">3</span>
+                  <span class="choice-label">視情況而定</span>
+                </label>
+                <label>
+                  <input type="radio" name="answer" value="4" />
+                  <span class="choice-number">4</span>
+                  <span class="choice-label">比較符合</span>
+                </label>
+                <label>
+                  <input type="radio" name="answer" value="5" />
+                  <span class="choice-number">5</span>
+                  <span class="choice-label">非常符合</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="question-actions">
+              <button class="secondary-button" id="previous-button" type="button">← 上一題</button>
+              <p class="keyboard-hint">鍵盤可按 1–5 選擇，Enter 下一題</p>
+              <button class="primary-button compact" id="next-button" type="button" disabled>
+                下一題 <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="result-screen" id="result-screen" hidden aria-labelledby="result-title">
+        <div class="result-hero">
+          <div class="result-code-wrap">
+            <p class="eyebrow light"><span></span> 你的目前偏好組合</p>
+            <p class="result-code" id="result-code" aria-label="四字母結果"></p>
+          </div>
+          <div class="result-intro">
+            <p class="result-name" id="result-name"></p>
+            <h1 id="result-title" tabindex="-1"></h1>
+            <p id="result-summary"></p>
+          </div>
+        </div>
+
+        <div class="result-body">
+          <section class="score-panel" aria-labelledby="score-title">
+            <div class="section-heading inline">
+              <div>
+                <p class="eyebrow"><span></span> 四向度分布</p>
+                <h2 id="score-title">偏好不是能力高低</h2>
+              </div>
+              <span class="version-badge" id="version-badge"></span>
+            </div>
+            <div id="dimension-results" class="dimension-results"></div>
+            <div id="boundary-note" class="boundary-note" hidden></div>
+            <div id="quality-note" class="quality-note"></div>
+          </section>
+
+          <aside class="insight-panel" aria-labelledby="insight-title">
+            <p class="panel-label">可以帶走的觀察</p>
+            <h2 id="insight-title">你可能自然帶來</h2>
+            <ul id="strength-list"></ul>
+            <div class="watch-card">
+              <h3>壓力下可以留意</h3>
+              <p id="watch-text"></p>
+            </div>
+            <div class="experiment-card">
+              <p>一週小實驗</p>
+              <strong id="experiment-text"></strong>
+            </div>
+          </aside>
+        </div>
+
+        <div class="result-actions">
+          <button class="primary-button" id="copy-button" type="button">複製結果摘要</button>
+          <button class="secondary-button" id="print-button" type="button">列印／存成 PDF</button>
+          <button class="text-button danger" id="restart-button" type="button">清除本次結果並重測</button>
+        </div>
+        <p class="result-disclaimer">
+          本結果是四向度偏好的教育性描述，不是醫療或心理診斷，也不應單獨用於招募、升遷、保險、信用或其他高風險決策。
+        </p>
+      </section>
+
+      <section class="method-section" id="method-section" aria-labelledby="method-title">
+        <div class="method-lead">
+          <p class="eyebrow light"><span></span> 方法透明</p>
+          <h2 id="method-title">我們公開說明能證明什麼，也公開說明還不能證明什麼。</h2>
+        </div>
+        <div class="method-details">
+          <details open>
+            <summary>公開測試版代表什麼？</summary>
+            <p>
+              目前免費開放一般使用者體驗題目、計分與結果說明。這個版本不會收集或上傳作答；合成角色測試已通過，但尚未以真人研究證明 95% 準確率，因此不做這項宣稱。
+            </p>
+          </details>
+          <details>
+            <summary>題目從哪裡來？</summary>
+            <p>
+              64 題均為本專案從四項構念定義重新撰寫的繁體中文情境題，正反向各半。沒有翻譯、改寫或重製官方 MBTI、OEJTS、16Personalities、Truity 或其他測驗題目。
+            </p>
+          </details>
+          <details>
+            <summary>目前的「準確度」代表什麼？</summary>
+            <p>
+              程式會用每一種預設人格至少五組、帶有回答雜訊的合成角色測試分類穩定性。這只能證明計分程式能辨識模型所定義的訊號，不能取代真人樣本的內容效度、因素結構、重測信度與外部效標驗證。
+            </p>
+          </details>
+          <details>
+            <summary>它和 MBTI® 有什麼關係？</summary>
+            <p>
+              本工具使用四組常見人格偏好代碼作為描述介面，但不是 The Myers-Briggs Company 的 MBTI® assessment，也未獲其背書。MBTI® 是其權利人的註冊商標。
+            </p>
+          </details>
+          <details>
+            <summary>資料會去哪裡？</summary>
+            <p>
+              作答進度與結果只存放在這台裝置的瀏覽器儲存空間，不會傳送到遠端服務。按下「清除本次結果並重測」即可移除。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="brand footer-brand">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span><strong>心向羅盤</strong><small>原創四向度人格偏好測驗</small></span>
+      </div>
+      <p>不是官方 MBTI® 評量｜非診斷工具｜不作人事甄選</p>
+      <p>量表版本 <span id="footer-version"></span></p>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="noscript-message">此測驗需要啟用 JavaScript 才能在你的裝置上計分。</div>
+    </noscript>
+    <script type="module" src="./assets/app.mjs"></script>
+  </body>
+</html>
