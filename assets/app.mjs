@@ -6,8 +6,14 @@ import {
   questions,
   scoreAssessment,
 } from "./assessment.mjs";
+import {
+  buildAnonymousFeedbackPayload,
+  currentContinuumScores,
+  sendAnonymousFeedback,
+} from "./feedback.mjs";
 
 const STORAGE_KEY = "persona-compass-session-v1";
+const FEEDBACK_STORAGE_KEY = "persona-compass-anonymous-feedback-v1";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -42,6 +48,22 @@ const elements = {
   copyButton: $("#copy-button"),
   printButton: $("#print-button"),
   restartButton: $("#restart-button"),
+  feedbackPanel: $("#feedback-panel"),
+  feedbackForm: $("#feedback-form"),
+  feedbackTypicalInputs: $$('[data-typical-score]'),
+  feedbackTypicalOutputs: $$('[data-typical-output]'),
+  feedbackCurrentScores: $$('[data-current-score]'),
+  moodScore: $("#mood-score"),
+  moodOutput: $("#mood-output"),
+  stateImpact: $("#state-impact"),
+  stateImpactOutput: $("#state-impact-output"),
+  recentEvent: $("#recent-event"),
+  fitScore: $("#fit-score"),
+  feedbackWebsite: $("#feedback-website"),
+  feedbackReviewed: $("#feedback-reviewed"),
+  feedbackConsent: $("#feedback-consent"),
+  feedbackSubmit: $("#feedback-submit"),
+  feedbackStatus: $("#feedback-status"),
   footerVersion: $("#footer-version"),
   toast: $("#toast"),
 };
@@ -51,6 +73,9 @@ let state = {
   order: [],
   answers: {},
   completed: false,
+  sessionId: null,
+  startedAt: null,
+  durationSeconds: null,
 };
 
 function randomSeed() {
@@ -58,6 +83,33 @@ function randomSeed() {
     return crypto.getRandomValues(new Uint32Array(1))[0];
   }
   return Math.floor(Math.random() * 2 ** 32);
+}
+
+function randomCode(length) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const values = new Uint8Array(length);
+  if (globalThis.crypto?.getRandomValues) {
+    crypto.getRandomValues(values);
+  } else {
+    for (let index = 0; index < length; index += 1) values[index] = Math.floor(Math.random() * 256);
+  }
+  return [...values].map((value) => alphabet[value % alphabet.length]).join("");
+}
+
+function newSessionId() {
+  return `LOCAL-${randomCode(12)}`;
+}
+
+function createFreshState() {
+  return {
+    index: 0,
+    order: buildBalancedOrder(),
+    answers: {},
+    completed: false,
+    sessionId: newSessionId(),
+    startedAt: null,
+    durationSeconds: null,
+  };
 }
 
 function seededRandom(seed) {
@@ -116,7 +168,12 @@ function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (isValidSavedState(saved)) {
-      state = saved;
+      state = {
+        ...saved,
+        sessionId: saved.sessionId || newSessionId(),
+        startedAt: Number.isFinite(saved.startedAt) ? saved.startedAt : null,
+        durationSeconds: Number.isFinite(saved.durationSeconds) ? saved.durationSeconds : null,
+      };
       const answeredCount = Object.keys(state.answers).length;
       if (!state.completed && answeredCount > 0) {
         elements.startButton.firstChild.textContent = `繼續上次進度（${answeredCount}/64） `;
@@ -126,7 +183,7 @@ function loadState() {
   } catch {
     // 儲存資料損壞時，安全地從新測驗開始。
   }
-  state.order = buildBalancedOrder();
+  state = createFreshState();
 }
 
 function saveState() {
@@ -172,8 +229,9 @@ function startAssessment() {
     return;
   }
   if (!state.order.length) {
-    state = { index: 0, order: buildBalancedOrder(), answers: {}, completed: false };
+    state = createFreshState();
   }
+  if (!state.startedAt) state.startedAt = Date.now();
   showOnly(elements.testScreen);
   renderQuestion({ focus: true });
   saveState();
@@ -204,22 +262,31 @@ function goPrevious() {
   renderQuestion({ focus: true });
 }
 
-function stateLabel(stateName) {
-  return { boundary: "接近邊界", leaning: "略有傾向", clear: "較清楚" }[stateName];
+function continuumBand(score) {
+  if (score <= 20 || score >= 80) return { label: "明顯偏向｜較穩定候選", className: "clear" };
+  if (score >= 35 && score <= 65) return { label: "情境彈性區", className: "boundary" };
+  return { label: "中度偏向", className: "leaning" };
 }
 
 function renderDimensionResult(id, result) {
   const selectedLabel = result.letter === result.first ? result.firstLabel : result.secondLabel;
+  const score = result.secondPercent;
+  const band = continuumBand(score);
   return `
     <article class="dimension-result">
       <div class="dimension-result-header">
         <strong>${id}｜較偏向 ${selectedLabel}</strong>
-        <span class="state-pill ${result.state}">${stateLabel(result.state)}</span>
+        <span class="state-pill ${band.className}">${band.label}</span>
       </div>
-      <div class="split-bar" aria-hidden="true"><span style="width: ${result.firstPercent}%"></span></div>
+      <div
+        class="continuum-bar"
+        role="img"
+        aria-label="${id} 分數 ${score}；${result.first} 是 0，${result.second} 是 100"
+      ><i style="left: ${score}%"></i></div>
       <div class="dimension-result-values">
-        <span><b>${result.first}</b> ${result.firstLabel} ${result.firstPercent}%</span>
-        <span>${result.secondPercent}% ${result.secondLabel} <b>${result.second}</b></span>
+        <span><b>${result.first} 0</b> ${result.firstLabel}</span>
+        <strong class="continuum-score">本次 ${score}</strong>
+        <span>${result.secondLabel} <b>100 ${result.second}</b></span>
       </div>
     </article>`;
 }
@@ -266,6 +333,10 @@ function showResults() {
   const result = scoreAssessment(state.answers);
   state.completed = true;
   state.result = result;
+  if (!state.durationSeconds) {
+    const elapsed = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 600;
+    state.durationSeconds = Math.max(30, Math.min(7200, elapsed));
+  }
   saveState();
 
   elements.resultCode.textContent = result.classificationUsable ? result.type : "待確認";
@@ -292,6 +363,7 @@ function showResults() {
     : "隔一天再測，先回想最近六個月的兩個具體場景，再選最常出現的反應。";
   renderBoundary(result);
   renderQuality(result);
+  prepareFeedbackForm(result);
   showOnly(elements.resultScreen);
   elements.resultTitle.focus({ preventScroll: true });
 }
@@ -302,6 +374,136 @@ function showToast(message) {
   elements.toast.textContent = message;
   elements.toast.classList.add("visible");
   toastTimer = setTimeout(() => elements.toast.classList.remove("visible"), 2600);
+}
+
+function readFeedbackStore({ create = false } = {}) {
+  let stored = {};
+  try {
+    stored = JSON.parse(localStorage.getItem(FEEDBACK_STORAGE_KEY)) || {};
+  } catch {
+    stored = {};
+  }
+  const anonymousId = /^PC-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(stored.anonymousId || "")
+    ? stored.anonymousId
+    : create
+      ? `PC-${randomCode(4)}-${randomCode(4)}`
+      : null;
+  const submittedWaves = Array.isArray(stored.submittedWaves)
+    ? [...new Set(stored.submittedWaves.map(Number).filter((wave) => wave === 1 || wave === 2))]
+    : [];
+  const result = { anonymousId, submittedWaves };
+  if (create && anonymousId !== stored.anonymousId) saveFeedbackStore(result);
+  return result;
+}
+
+function saveFeedbackStore(store) {
+  localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(store));
+}
+
+function nextFeedbackWave(store) {
+  if (!store.submittedWaves.includes(1)) return 1;
+  if (!store.submittedWaves.includes(2)) return 2;
+  return null;
+}
+
+function updateFeedbackSubmitState() {
+  const locked = elements.feedbackForm.dataset.locked === "true";
+  elements.feedbackSubmit.disabled =
+    locked || !elements.feedbackReviewed.checked || !elements.feedbackConsent.checked;
+}
+
+function prepareFeedbackForm(result) {
+  const currentScores = currentContinuumScores(result);
+  elements.feedbackCurrentScores.forEach((item) => {
+    item.textContent = currentScores[item.dataset.currentScore];
+  });
+
+  if (elements.feedbackForm.dataset.sessionId !== state.sessionId) {
+    elements.feedbackForm.dataset.sessionId = state.sessionId;
+    elements.feedbackForm.dataset.locked = "false";
+    elements.feedbackTypicalInputs.forEach((input) => {
+      const dimension = input.dataset.typicalScore;
+      input.value = String(currentScores[dimension]);
+      const output = elements.feedbackTypicalOutputs.find((item) => item.dataset.typicalOutput === dimension);
+      output.value = input.value;
+      output.textContent = input.value;
+    });
+    elements.moodScore.value = "50";
+    elements.moodOutput.value = "50";
+    elements.moodOutput.textContent = "50";
+    elements.stateImpact.value = "0";
+    elements.stateImpactOutput.value = "0";
+    elements.stateImpactOutput.textContent = "0";
+    elements.recentEvent.value = "prefer_not";
+    elements.fitScore.value = "3";
+    elements.feedbackWebsite.value = "";
+    elements.feedbackReviewed.checked = false;
+    elements.feedbackConsent.checked = false;
+  }
+
+  const store = readFeedbackStore();
+  const wave = nextFeedbackWave(store);
+  if (state.feedbackRequestedWave) {
+    elements.feedbackForm.dataset.locked = "true";
+    elements.feedbackStatus.textContent = `本次第 ${state.feedbackRequestedWave} 波匿名回饋請求已送出，謝謝你。`;
+  } else if (!wave) {
+    elements.feedbackForm.dataset.locked = "true";
+    elements.feedbackStatus.textContent = "這個瀏覽器已完成兩次匿名回饋；目前不再收第三次，以免單一使用者權重過高。";
+  } else {
+    elements.feedbackStatus.textContent = `尚未送出；這將是此瀏覽器第 ${wave} 次回饋。不勾選、不按送出，就不會傳送研究資料。`;
+  }
+  updateFeedbackSubmitState();
+}
+
+async function submitAnonymousFeedback(event) {
+  event.preventDefault();
+  if (!state.result || elements.feedbackForm.dataset.locked === "true") return;
+  if (!elements.feedbackReviewed.checked || !elements.feedbackConsent.checked) return;
+
+  const store = readFeedbackStore({ create: true });
+  const wave = nextFeedbackWave(store);
+  if (!wave) {
+    prepareFeedbackForm(state.result);
+    return;
+  }
+
+  const typicalScores = Object.fromEntries(
+    elements.feedbackTypicalInputs.map((input) => [input.dataset.typicalScore, Number(input.value)]),
+  );
+  const payload = buildAnonymousFeedbackPayload({
+    submissionId: `SUB-${randomCode(12)}`,
+    anonymousId: store.anonymousId,
+    wave,
+    durationSeconds: state.durationSeconds || 600,
+    moodScore: Number(elements.moodScore.value),
+    stateImpact: Number(elements.stateImpact.value),
+    recentEvent: elements.recentEvent.value,
+    fitScore: Number(elements.fitScore.value),
+    currentScores: currentContinuumScores(state.result),
+    typicalScores,
+    answers: state.answers,
+    website: elements.feedbackWebsite.value,
+  });
+
+  elements.feedbackForm.dataset.locked = "true";
+  elements.feedbackSubmit.textContent = "送出中…";
+  updateFeedbackSubmitState();
+  elements.feedbackStatus.textContent = "正在送出匿名回饋；不包含姓名或聯絡方式。";
+  try {
+    await sendAnonymousFeedback(payload);
+    store.submittedWaves.push(wave);
+    saveFeedbackStore(store);
+    state.feedbackRequestedWave = wave;
+    saveState();
+    elements.feedbackSubmit.textContent = "匿名回饋已送出";
+    elements.feedbackStatus.textContent = `第 ${wave} 次匿名回饋請求已送出。中間分數只會低權重參考，不會直接被當成改題依據。`;
+    showToast("謝謝，你的匿名回饋請求已送出");
+  } catch {
+    elements.feedbackForm.dataset.locked = "false";
+    elements.feedbackSubmit.innerHTML = '重新送出匿名回饋 <span aria-hidden="true">→</span>';
+    elements.feedbackStatus.textContent = "目前無法送出，沒有新增研究資料；請稍後再試。";
+    updateFeedbackSubmitState();
+  }
 }
 
 async function copyResult() {
@@ -325,7 +527,7 @@ function restart() {
   const confirmed = window.confirm("要清除這次的 64 題答案與結果，重新開始嗎？");
   if (!confirmed) return;
   localStorage.removeItem(STORAGE_KEY);
-  state = { index: 0, order: buildBalancedOrder(), answers: {}, completed: false };
+  state = createFreshState();
   elements.consent.checked = false;
   elements.startButton.disabled = true;
   elements.startButton.firstChild.textContent = "開始探索 ";
@@ -352,6 +554,26 @@ elements.methodLink.addEventListener("click", () => {
 elements.copyButton.addEventListener("click", copyResult);
 elements.printButton.addEventListener("click", () => window.print());
 elements.restartButton.addEventListener("click", restart);
+elements.feedbackTypicalInputs.forEach((input) => {
+  input.addEventListener("input", () => {
+    const output = elements.feedbackTypicalOutputs.find(
+      (item) => item.dataset.typicalOutput === input.dataset.typicalScore,
+    );
+    output.value = input.value;
+    output.textContent = input.value;
+  });
+});
+elements.moodScore.addEventListener("input", () => {
+  elements.moodOutput.value = elements.moodScore.value;
+  elements.moodOutput.textContent = elements.moodScore.value;
+});
+elements.stateImpact.addEventListener("input", () => {
+  elements.stateImpactOutput.value = elements.stateImpact.value;
+  elements.stateImpactOutput.textContent = elements.stateImpact.value;
+});
+elements.feedbackReviewed.addEventListener("change", updateFeedbackSubmitState);
+elements.feedbackConsent.addEventListener("change", updateFeedbackSubmitState);
+elements.feedbackForm.addEventListener("submit", submitAnonymousFeedback);
 
 document.addEventListener("keydown", (event) => {
   if (elements.testScreen.hidden) return;

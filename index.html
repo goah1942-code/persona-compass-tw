@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="心向羅盤是一份完全原創、資料只留在裝置上的四向度人格偏好測驗。64 題，協助理解能量、資訊、決策與生活節奏。"
+      content="心向羅盤是一份完全原創的四向度人格偏好測驗。64 題在裝置上計分，完成後可自願提供不含身分資料的匿名研究回饋。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
@@ -13,7 +13,7 @@
     <meta property="og:title" content="心向羅盤｜四向度人格偏好測驗" />
     <meta
       property="og:description"
-      content="免費公開測試版：64 道原創情境題，不需登入，作答不會上傳。"
+      content="免費公開測試版：64 道原創情境題，不需登入；只有主動同意時才送出匿名研究回饋。"
     />
     <meta property="og:url" content="https://goah1942-code.github.io/persona-compass-tw/" />
     <meta property="og:image" content="https://goah1942-code.github.io/persona-compass-tw/og.png" />
@@ -22,7 +22,7 @@
     <meta name="twitter:title" content="心向羅盤｜四向度人格偏好測驗" />
     <meta
       name="twitter:description"
-      content="免費公開測試版：64 道原創情境題，不需登入，作答不會上傳。"
+      content="免費公開測試版：64 道原創情境題，不需登入；只有主動同意時才送出匿名研究回饋。"
     />
     <meta name="twitter:image" content="https://goah1942-code.github.io/persona-compass-tw/og.png" />
     <meta name="theme-color" content="#102c32" />
@@ -56,7 +56,7 @@
             <div class="trust-row" aria-label="測驗特色">
               <div><strong>64</strong><span>原創情境題</span></div>
               <div><strong>4</strong><span>平衡測量向度</span></div>
-              <div><strong>0</strong><span>資料上傳</span></div>
+              <div><strong>0</strong><span>預設資料上傳</span></div>
             </div>
           </div>
 
@@ -77,7 +77,7 @@
             <button class="primary-button" id="start-button" type="button" disabled>
               開始探索 <span aria-hidden="true">→</span>
             </button>
-            <p class="local-note"><span aria-hidden="true">●</span> 不需登入；回答不會傳送到伺服器</p>
+            <p class="local-note"><span aria-hidden="true">●</span> 不需登入；測驗預設留在裝置，結果後可自願匿名回饋</p>
           </aside>
         </div>
 
@@ -218,6 +218,100 @@
           </aside>
         </div>
 
+        <section class="feedback-panel" id="feedback-panel" aria-labelledby="feedback-title">
+          <div class="feedback-intro">
+            <p class="eyebrow"><span></span> 自願匿名研究回饋</p>
+            <h2 id="feedback-title">幫我們分開「平常偏好」與「今天的狀態」</h2>
+            <p>
+              這不是再次判定你是哪一型。請把四條滑桿調到你認為「最近六個月平常的自己」，我們只用低權重參考中間分數；四軸都明顯偏向、狀態影響低且本次差距小，才會進主要對照組。
+            </p>
+            <ul>
+              <li>不收姓名、Email、電話、生日、IP 欄位或自由文字</li>
+              <li>會送出 64 題選項、本次與平常四軸分數、狀態與符合度</li>
+              <li>最多接受同一瀏覽器兩次回饋，方便未來比較不同狀態</li>
+            </ul>
+          </div>
+
+          <form class="feedback-form" id="feedback-form">
+            <fieldset class="feedback-fieldset">
+              <legend>你認為平常六個月的自己</legend>
+              <p class="field-help">0 是左側字母，100 是右側字母；滑桿先帶入本次分數，請逐一檢查。</p>
+
+              <label class="feedback-range" for="typical-ei">
+                <span><strong>E 0</strong><span>本次 <b data-current-score="ei">—</b></span><strong>100 I</strong></span>
+                <input id="typical-ei" data-typical-score="ei" type="range" min="0" max="100" step="1" />
+                <output for="typical-ei" data-typical-output="ei">50</output>
+              </label>
+              <label class="feedback-range" for="typical-sn">
+                <span><strong>S 0</strong><span>本次 <b data-current-score="sn">—</b></span><strong>100 N</strong></span>
+                <input id="typical-sn" data-typical-score="sn" type="range" min="0" max="100" step="1" />
+                <output for="typical-sn" data-typical-output="sn">50</output>
+              </label>
+              <label class="feedback-range" for="typical-tf">
+                <span><strong>T 0</strong><span>本次 <b data-current-score="tf">—</b></span><strong>100 F</strong></span>
+                <input id="typical-tf" data-typical-score="tf" type="range" min="0" max="100" step="1" />
+                <output for="typical-tf" data-typical-output="tf">50</output>
+              </label>
+              <label class="feedback-range" for="typical-jp">
+                <span><strong>J 0</strong><span>本次 <b data-current-score="jp">—</b></span><strong>100 P</strong></span>
+                <input id="typical-jp" data-typical-score="jp" type="range" min="0" max="100" step="1" />
+                <output for="typical-jp" data-typical-output="jp">50</output>
+              </label>
+            </fieldset>
+
+            <div class="feedback-context-grid">
+              <label class="feedback-range" for="mood-score">
+                <span><strong>現在心情</strong><span>0 低落・50 平常・100 高昂</span></span>
+                <input id="mood-score" type="range" min="0" max="100" step="1" value="50" />
+                <output for="mood-score" id="mood-output">50</output>
+              </label>
+              <label class="feedback-range" for="state-impact">
+                <span><strong>今天狀態影響作答多少</strong><span>0 沒影響・100 影響很大</span></span>
+                <input id="state-impact" type="range" min="0" max="100" step="1" value="0" />
+                <output for="state-impact" id="state-impact-output">0</output>
+              </label>
+              <label class="select-field" for="recent-event">
+                <span>最近是否有明顯事件影響你？</span>
+                <select id="recent-event" required>
+                  <option value="prefer_not">不想回答</option>
+                  <option value="none">沒有明顯事件</option>
+                  <option value="negative">較負面的事件</option>
+                  <option value="positive">較正面的事件</option>
+                  <option value="mixed">正負感受混合</option>
+                </select>
+              </label>
+              <label class="select-field" for="fit-score">
+                <span>這次結果符合你多少？</span>
+                <select id="fit-score" required>
+                  <option value="1">1｜很不符合</option>
+                  <option value="2">2｜較不符合</option>
+                  <option value="3" selected>3｜一半符合</option>
+                  <option value="4">4｜大多符合</option>
+                  <option value="5">5｜很符合</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="bot-field" aria-hidden="true">
+              請勿填寫<input id="feedback-website" type="text" autocomplete="off" tabindex="-1" />
+            </label>
+            <label class="feedback-check">
+              <input id="feedback-reviewed" type="checkbox" />
+              <span>我已逐一檢查或調整四個「平常分數」，了解自填內容不等於可直接驗證的真實人格。</span>
+            </label>
+            <label class="feedback-check">
+              <input id="feedback-consent" type="checkbox" />
+              <span>我自願送出上述匿名研究資料；資料送出後無法用身分查找或要求刪除。</span>
+            </label>
+            <button class="primary-button" id="feedback-submit" type="submit" disabled>
+              送出匿名回饋 <span aria-hidden="true">→</span>
+            </button>
+            <p class="feedback-status" id="feedback-status" role="status" aria-live="polite">
+              尚未送出；不勾選、不按送出，就不會傳送研究資料。
+            </p>
+          </form>
+        </section>
+
         <div class="result-actions">
           <button class="primary-button" id="copy-button" type="button">複製結果摘要</button>
           <button class="secondary-button" id="print-button" type="button">列印／存成 PDF</button>
@@ -237,7 +331,7 @@
           <details open>
             <summary>公開測試版代表什麼？</summary>
             <p>
-              目前免費開放一般使用者體驗題目、計分與結果說明。這個版本不會收集或上傳作答；合成角色測試已通過，但尚未以真人研究證明 95% 準確率，因此不做這項宣稱。
+              目前免費開放一般使用者體驗題目、計分與結果說明。測驗預設不會上傳；只有在結果頁主動勾選研究同意並按下送出，才會傳送匿名回饋。合成角色測試已通過，但尚未以真人研究證明 95% 準確率，因此不做這項宣稱。
             </p>
           </details>
           <details>
@@ -261,7 +355,13 @@
           <details>
             <summary>資料會去哪裡？</summary>
             <p>
-              作答進度與結果只存放在這台裝置的瀏覽器儲存空間，不會傳送到遠端服務。按下「清除本次結果並重測」即可移除。
+              作答進度與結果預設只存放在這台裝置的瀏覽器儲存空間。若你自願送出匿名回饋，64 題選項、四軸本次與平常分數、狀態影響與符合度會寫入私人研究表；不收姓名、聯絡方式或自由文字。網站與網路服務商仍可能依法保有一般連線紀錄，但本專案不把 IP 寫入研究資料表。
+            </p>
+          </details>
+          <details>
+            <summary>匿名資料如何影響題目？</summary>
+            <p>
+              四軸都以左端 0、右端 100 表示。平常分數 35–65 的中間樣本只有 0.2 基礎權重，21–34／66–79 為 0.5，≤20／≥80 為 1；再依狀態影響與本次／平常差距折減。只有四軸全在極端、狀態影響 ≤30、各軸差距 ≤15 的完整對照組，單題累積至少 30 份且方向一致率低於 60%，才會標記人工檢查，不會自動改題。
             </p>
           </details>
         </div>
