@@ -3,6 +3,7 @@ import {
   buildResultSummary,
   dimensions,
   getAlternateTypes,
+  letterMeanings,
   questions,
   scoreAssessment,
 } from "./assessment.mjs";
@@ -40,9 +41,11 @@ const elements = {
   saveExitButton: $("#save-exit-button"),
   resultCode: $("#result-code"),
   resultName: $("#result-name"),
+  resultAvatar: $("#result-avatar"),
   resultTitle: $("#result-title"),
   resultSummary: $("#result-summary"),
   dimensionResults: $("#dimension-results"),
+  letterExplanations: $("#letter-explanations"),
   boundaryNote: $("#boundary-note"),
   qualityNote: $("#quality-note"),
   strengthList: $("#strength-list"),
@@ -302,6 +305,13 @@ function renderDimensionResult(id, result) {
   const selectedLabel = result.letter === result.first ? result.firstLabel : result.secondLabel;
   const score = result.secondPercent;
   const band = continuumBand(score);
+  const tieMessages = {
+    "answer-count": `四捨五入原為 50；依偏向題數較多的一側判為 ${result.letter}，顯示為 ${score}。`,
+    "answer-strength": `兩側題數相同；依選擇強度判為 ${result.letter}，顯示為 ${score}。`,
+    "weighted-score": `題數與強度相同；依題目權重後的微小差距判為 ${result.letter}，顯示為 ${score}。`,
+    "fixed-fallback": `作答在此向度完全平手；依固定顯示規則暫列 ${result.letter}，顯示為 ${score}，此字母信心最低。`,
+  };
+  const tieNote = result.displayAdjustedFrom50 ? tieMessages[result.tieBreak] : "";
   return `
     <article class="dimension-result">
       <div class="dimension-result-header">
@@ -318,7 +328,46 @@ function renderDimensionResult(id, result) {
         <strong class="continuum-score">本次 ${score}</strong>
         <span>${result.secondLabel} <b>100 ${result.second}</b></span>
       </div>
+      <p class="dimension-evidence">
+        作答方向：<strong>${result.first} ${result.firstVotes} 題</strong> ／
+        <strong>${result.second} ${result.secondVotes} 題</strong> ／
+        中立 ${result.neutralVotes} 題
+      </p>
+      ${tieNote ? `<p class="dimension-tie-note">${tieNote}</p>` : ""}
     </article>`;
+}
+
+function renderLetterExplanations(result) {
+  elements.letterExplanations.innerHTML = result.type
+    .split("")
+    .map((letter) => {
+      const meaning = letterMeanings[letter];
+      return `
+        <article class="letter-card">
+          <span class="letter-symbol" aria-hidden="true">${letter}</span>
+          <div>
+            <h3>${letter}｜${meaning.label}</h3>
+            <p>${meaning.description}</p>
+          </div>
+        </article>`;
+    })
+    .join("");
+}
+
+function renderResultAvatar(result) {
+  const type = result.type;
+  const group = type[1] === "N" && type[2] === "T"
+    ? "concept"
+    : type[1] === "N" && type[2] === "F"
+      ? "connection"
+      : type[1] === "S" && type[3] === "J"
+        ? "rhythm"
+        : "discovery";
+  elements.resultAvatar.dataset.group = group;
+  elements.resultAvatar.setAttribute(
+    "aria-label",
+    `心向羅盤原創羅盤角色，代表 ${type} ${result.profile.name}`,
+  );
 }
 
 function renderQuality(result) {
@@ -342,8 +391,7 @@ function renderQuality(result) {
 function renderBoundary(result) {
   if (!result.classificationUsable) {
     elements.boundaryNote.hidden = false;
-    elements.boundaryNote.textContent =
-      "這次有三個以上向度接近中線，或作答變化不足，因此不提供四字母類型與替代類型。請休息後依真實情境重新回答。";
+    elements.boundaryNote.textContent = `仍依每個向度的答題方向列出 ${result.type} 作為低信心參考型；但這次有多個向度接近中線，或作答中立、變化不足。請把它當成比較起點，不代表已經穩定定型。`;
     return;
   }
   const alternates = getAlternateTypes(result);
@@ -369,28 +417,25 @@ function showResults() {
   }
   saveState();
 
-  elements.resultCode.textContent = result.classificationUsable ? result.type : "待確認";
-  elements.resultName.textContent = result.classificationUsable ? result.profile.name : "回應訊號不足";
+  elements.resultCode.textContent = result.type;
+  elements.resultName.textContent = result.classificationUsable
+    ? `${result.profile.name}｜參考型`
+    : `${result.profile.name}｜低信心參考型`;
   elements.resultTitle.textContent = result.classificationUsable
     ? `${result.profile.name}，是你此刻較自然的導航方式。`
-    : "這次先不替你貼上四字母標籤。";
+    : `${result.profile.name}，是這次回答暫時較接近的方向。`;
   elements.resultSummary.textContent = result.classificationUsable
     ? result.profile.summary
-    : "你的回答出現過度中立、低變化，或多個向度同時接近中線。硬選一種類型會造成誤導，建議休息後依具體情境重測。";
+    : `${result.profile.summary} 由於這次訊號較弱，下方仍會完整解讀，但請優先比較四個向度，而不是只記住類型名稱。`;
   elements.versionBadge.textContent = `量表 ${result.version}`;
   elements.dimensionResults.innerHTML = ["EI", "SN", "TF", "JP"]
     .map((id) => renderDimensionResult(id, result.dimensions[id]))
     .join("");
-  const displayStrengths = result.classificationUsable
-    ? result.profile.strengths
-    : ["你可能會依情境切換兩端做法", "目前資料不足以排定穩定偏好", "重新作答比勉強解讀更有價值"];
-  elements.strengthList.innerHTML = displayStrengths.map((item) => `<li>${item}</li>`).join("");
-  elements.watchText.textContent = result.classificationUsable
-    ? result.profile.watch
-    : "如果每題都選同一位置，正反向題會互相抵銷；這不代表你沒有個性，而是這次回答不足以區分。";
-  elements.experimentText.textContent = result.classificationUsable
-    ? result.profile.experiment
-    : "隔一天再測，先回想最近六個月的兩個具體場景，再選最常出現的反應。";
+  elements.strengthList.innerHTML = result.profile.strengths.map((item) => `<li>${item}</li>`).join("");
+  elements.watchText.textContent = result.profile.watch;
+  elements.experimentText.textContent = result.profile.experiment;
+  renderLetterExplanations(result);
+  renderResultAvatar(result);
   renderBoundary(result);
   renderQuality(result);
   prepareFeedbackForm(result);

@@ -7,7 +7,7 @@
  * 正分代表各向度的第一個字母：E、S、T、J；負分代表 I、N、F、P。
  */
 
-export const ASSESSMENT_VERSION = "1.0.0-alpha.1";
+export const ASSESSMENT_VERSION = "1.0.0-alpha.2";
 
 export const dimensions = {
   EI: {
@@ -37,6 +37,41 @@ export const dimensions = {
     firstLabel: "收斂安排",
     secondLabel: "彈性探索",
     prompt: "你面對外在生活時，通常先定案安排，還是保留調整空間？",
+  },
+};
+
+export const letterMeanings = {
+  E: {
+    label: "向外互動",
+    description: "較常在互動、討論或實際參與中整理想法並取得動能；這不等於一定健談或喜歡所有社交場合。",
+  },
+  I: {
+    label: "向內沉澱",
+    description: "較常先留出自己的空間，在內在整理後再投入互動；這不等於害羞、孤僻或不擅長表達。",
+  },
+  S: {
+    label: "具體實況",
+    description: "較常先注意可觀察的事實、細節與已有經驗，再由現況推進；這不等於缺少想像力。",
+  },
+  N: {
+    label: "整體可能",
+    description: "較常先看關聯、模式與尚未發生的可能，再回頭補足細節；這不等於忽略現實或只會空想。",
+  },
+  T: {
+    label: "原則分析",
+    description: "做決定時較常先校準邏輯、一致原則與因果影響；這不等於沒有感情或不在乎別人。",
+  },
+  F: {
+    label: "價值關係",
+    description: "做決定時較常先衡量價值、人際影響與對人的意義；這不等於不講道理或缺乏分析能力。",
+  },
+  J: {
+    label: "收斂安排",
+    description: "面對外在生活時較常先定方向、排順序並完成收斂；這不等於固執，也不是在評判別人。",
+  },
+  P: {
+    label: "彈性探索",
+    description: "面對外在生活時較常保留選項，邊探索邊依新資訊調整；這不等於拖延或無法完成事情。",
   },
 };
 
@@ -254,6 +289,10 @@ export function scoreAssessment(answerMap) {
     const items = questions.filter((item) => item.dimension === dimensionId);
     let raw = 0;
     let max = 0;
+    let firstVotes = 0;
+    let secondVotes = 0;
+    let firstIntensity = 0;
+    let secondIntensity = 0;
     const keyedResponses = [];
 
     for (const item of items) {
@@ -262,15 +301,43 @@ export function scoreAssessment(answerMap) {
       raw += keyed * item.weight;
       max += 2 * item.weight;
       keyedResponses.push(keyed);
+      if (keyed > 0) {
+        firstVotes += 1;
+        firstIntensity += Math.abs(keyed);
+      } else if (keyed < 0) {
+        secondVotes += 1;
+        secondIntensity += Math.abs(keyed);
+      }
     }
 
     const normalizedUnrounded = max === 0 ? 0 : raw / max;
     const normalized = Math.abs(normalizedUnrounded) < 1e-10 ? 0 : normalizedUnrounded;
-    const firstPercent = Math.round(((normalized + 1) / 2) * 100);
+    const roundedSecondPercent = Math.round(((1 - normalized) / 2) * 100);
+    let selectedDirection = normalized >= 0 ? 1 : -1;
+    let tieBreak = "score";
+    let secondPercent = roundedSecondPercent;
+
+    if (roundedSecondPercent === 50) {
+      if (firstVotes !== secondVotes) {
+        selectedDirection = firstVotes > secondVotes ? 1 : -1;
+        tieBreak = "answer-count";
+      } else if (firstIntensity !== secondIntensity) {
+        selectedDirection = firstIntensity > secondIntensity ? 1 : -1;
+        tieBreak = "answer-strength";
+      } else if (raw !== 0) {
+        selectedDirection = raw > 0 ? 1 : -1;
+        tieBreak = "weighted-score";
+      } else {
+        selectedDirection = 1;
+        tieBreak = "fixed-fallback";
+      }
+      secondPercent = selectedDirection > 0 ? 49 : 51;
+    }
+
+    const firstPercent = 100 - secondPercent;
     const absolute = Math.abs(normalized);
     const state = absolute < 0.12 ? "boundary" : absolute < 0.3 ? "leaning" : "clear";
     const nonNeutral = keyedResponses.filter((value) => value !== 0);
-    const selectedDirection = normalized >= 0 ? 1 : -1;
     const directionalAgreement = nonNeutral.length
       ? nonNeutral.filter((value) => Math.sign(value) === selectedDirection).length / nonNeutral.length
       : 0;
@@ -280,9 +347,16 @@ export function scoreAssessment(answerMap) {
       raw: Number(raw.toFixed(3)),
       normalized: Number(normalized.toFixed(4)),
       firstPercent,
-      secondPercent: 100 - firstPercent,
-      letter: normalized >= 0 ? meta.first : meta.second,
-      alternateLetter: normalized >= 0 ? meta.second : meta.first,
+      secondPercent,
+      letter: selectedDirection > 0 ? meta.first : meta.second,
+      alternateLetter: selectedDirection > 0 ? meta.second : meta.first,
+      firstVotes,
+      secondVotes,
+      neutralVotes: items.length - firstVotes - secondVotes,
+      firstIntensity,
+      secondIntensity,
+      displayAdjustedFrom50: roundedSecondPercent === 50,
+      tieBreak,
       state,
       directionalAgreement: Number(directionalAgreement.toFixed(3)),
     };
@@ -339,17 +413,17 @@ export function getAlternateTypes(result) {
 }
 
 export function buildResultSummary(result) {
-  if (!result.classificationUsable) {
-    return [
-      "我的心向羅盤結果：這次作答不足以穩定分類",
-      "回答出現過度中立、低變化，或三個以上向度接近中線；建議休息後依具體情境重測。",
-      "這是教育性自我探索工具，不是官方 MBTI® 評量，也不是心理診斷。",
-    ].join("\n");
-  }
-  const lines = [`我的四向度人格偏好結果：${result.type}｜${result.profile.name}`];
+  const confidenceLabel = result.classificationUsable ? "一般信心" : "低信心參考";
+  const lines = [`我的四向度人格偏好結果：${result.type}｜${result.profile.name}（${confidenceLabel}）`];
   for (const id of ["EI", "SN", "TF", "JP"]) {
     const item = result.dimensions[id];
-    lines.push(`${item.firstLabel} ${item.firstPercent}% ／ ${item.secondLabel} ${item.secondPercent}%`);
+    const tieNote = item.displayAdjustedFrom50 ? "；中線依作答方向判定" : "";
+    lines.push(
+      `${item.firstLabel} ${item.firstPercent}% ／ ${item.secondLabel} ${item.secondPercent}%（${item.first} ${item.firstVotes} 題、${item.second} ${item.secondVotes} 題${tieNote}）`,
+    );
+  }
+  if (!result.classificationUsable) {
+    lines.push("這次回答較中立、變化較低，或多個向度接近中線；四字母仍會顯示，但只適合當作低信心的比較起點。");
   }
   lines.push("這是心向羅盤的教育性自我探索結果，不是官方 MBTI® 評量，也不是心理診斷。");
   return lines.join("\n");
